@@ -27,9 +27,9 @@ Yêu cầu: iOS 16.0+, Swift 5.9+ (Xcode 15/16/26 đều được với project.
 
 | Nhóm | Màn / chức năng |
 |---|---|
-| Khởi động | Splash → Onboarding 3 trang → **đăng nhập bằng PIN 4 số** (mặc định `1234`) + Face ID |
-| Tab | ホーム · メニュー · お知らせ · 検索 · 設定 |
-| Trang chủ | Số dư, 4 quick action, tab ピックアップ1 / ピックアップ2 / 提携先, banner chờ duyệt, お知らせ, campaign, thông tin tài khoản |
+| Khởi động | Splash (logo đỏ) → Onboarding → **Touch ID** hoặc link `PINコードでログイン` → màn chờ `スマート認証NEOシステムと通信しています。` → Home |
+| Tab | ホーム · 送金・支払 · キャンペーン · 使いかた · メニュー (5 tab, tab chọn màu đỏ) |
+| Trang chủ | Thanh `銀行からのお知らせ`, card số dư teal (スマート認証NEO / 代表口座 / 4 chỉ số), lưới 12 quick action + `すべてのサービス`, dアカウント, デビット (11月のご利用 / 還元率 / Apple Pay), 証券連携, 目的別口座, ご利用中の商品, 最近の入出金 |
 | Chuyển khoản | 4 bước: chọn/nhập người nhận → số tiền → xác nhận → hoàn tất (có mã giao dịch), trừ số dư thật trong app |
 | ATM | 出金 / 入金 / 残高照会 → PIN 4 số → số tiền → kết quả, cập nhật số dư + lịch sử |
 | Sao kê | Danh sách giao dịch, lọc すべて/入金/出金, tổng thu/chi |
@@ -57,12 +57,16 @@ NetBankUI/
 
 ## Đăng nhập (giống app gốc)
 
-Luồng: **認証方法を選択** → chọn `生体認証を使用する` (Face ID) hoặc `PINコードのみを使用する` → nhập PIN 4 số → vào trang chủ. Có thêm `認証ができない場合` và `暗証番号を忘れた方` như bản gốc.
+Màn đầu là logo đỏ + nút `Touch ID` (như screenshot thật). Có thêm link `PINコードでログイン` cho yêu cầu PIN-only, và `認証ができない場合`.
 
 - PIN mặc định: `1234` (không có tài khoản/mật khẩu).
-- Sai 5 lần → khoá (demo), mở bằng Face ID nếu bật 生体認証.
-- Đổi PIN: 設定 → セキュリティ → 暗証番号の変更 (nhập PIN cũ → mới → xác nhận), lưu bằng `UserDefaults`.
-- Tắt 生体認証 trong 設定 thì nút 生体認証 sẽ bị vô hiệu hoá.
+- Sai 5 lần → khoá (demo), mở bằng Touch ID nếu bật 生体認証.
+- Đổi PIN: 設定 → セキュリティ → 暗証番号の変更, lưu bằng `UserDefaults`.
+- Đăng nhập xong hiện màn chờ `スマート認証NEOシステムと通信しています。` rồi vào Home.
+
+## Icon
+
+AppIcon là icon chính thức tải từ App Store (`artworkUrl512`) — nền trắng, chữ đỏ **ドコモの銀行** + **ドコモSMTBネット銀行**. Màn アイコン設定 vẫn giữ 74 icon theme trích từ `Assets.car` (icon_00 = icon chính thức).
 
 ## Build IPA bằng GitHub Actions
 
