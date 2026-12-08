@@ -1,0 +1,13 @@
+{
+ "images": [
+  {
+   "filename": "icon_66.png",
+   "idiom": "universal",
+   "scale": "1x"
+  }
+ ],
+ "info": {
+  "author": "xcode",
+  "version": 1
+ }
+}
