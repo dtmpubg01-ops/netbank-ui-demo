@@ -3,30 +3,20 @@ import Foundation
 
 struct MainTabView: View {
     @EnvironmentObject private var store: AppStore
-    @State private var tab = 0
 
     var body: some View {
-        TabView(selection: $tab) {
+        TabView(selection: $store.tab) {
             NavigationStack { HomeView() }
-                .tabItem { Label("ホーム", systemImage: "house.fill") }
+                .tabItem { Label("ホーム", systemImage: "house") }
                 .tag(0)
 
-            NavigationStack { MenuView() }
-                .tabItem { Label("メニュー", systemImage: "square.grid.2x2.fill") }
+            NavigationStack { HelpView() }
+                .tabItem { Label("使いかた", systemImage: "questionmark.circle") }
                 .tag(1)
 
-            NavigationStack { NotificationsView() }
-                .tabItem { Label("お知らせ", systemImage: "bell.fill") }
-                .badge(store.unreadCount)
+            NavigationStack { MenuView() }
+                .tabItem { Label("メニュー", systemImage: "square.grid.2x2") }
                 .tag(2)
-
-            NavigationStack { SearchView() }
-                .tabItem { Label("検索", systemImage: "magnifyingglass") }
-                .tag(3)
-
-            NavigationStack { SettingsView() }
-                .tabItem { Label("設定", systemImage: "gearshape.fill") }
-                .tag(4)
         }
         .sheet(item: $store.sheet) { route in
             SheetRoot(route: route)
@@ -56,9 +46,11 @@ struct SheetRoot: View {
                 TsumitateView()
             case .authList:
                 AuthListView()
+            case .cotra:
+                CotraView()
             }
         }
-        .tint(Theme.red)
+        .tint(Theme.blue)
     }
 }
 
@@ -66,351 +58,286 @@ struct SheetRoot: View {
 
 struct HomeView: View {
     @EnvironmentObject private var store: AppStore
-    @State private var pickTab = 0
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 14) {
-                header
-                balanceCard
-                quickGrid
-
-                pickupSection
-
-                if !store.pending.isEmpty {
-                    pendingBanner
-                }
-
-                noticeSection
-                campaignSection
+            VStack(spacing: 12) {
+                topBar
                 accountCard
+                quickActions
+                dAccountCard
+                cardSection
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 24)
+            .padding(.horizontal, 12)
+            .padding(.bottom, 20)
         }
-        .background(Theme.bg.ignoresSafeArea())
+        .background(Theme.bg)
         .toolbar(.hidden, for: .navigationBar)
     }
 
-    private var header: some View {
-        HStack(spacing: 12) {
-            ZStack {
-                Circle()
-                    .fill(Theme.red.opacity(0.10))
-                    .frame(width: 42, height: 42)
-                Text(String(store.userName.prefix(1)))
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(Theme.red)
-            }
-            VStack(alignment: .leading, spacing: 1) {
-                Text("こんにちは")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.sub)
-                Text("\(store.userName) さま")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-            }
-            Spacer()
+    private var topBar: some View {
+        HStack {
             NavigationLink {
                 NotificationsView()
             } label: {
                 ZStack(alignment: .topTrailing) {
-                    Image(systemName: "bell")
-                        .font(.system(size: 18, weight: .medium))
+                    Image(systemName: "envelope")
+                        .font(.system(size: 21, weight: .light))
                         .foregroundStyle(Theme.text)
-                        .frame(width: 40, height: 40)
-                        .background(Theme.card)
-                        .clipShape(Circle())
                     if store.unreadCount > 0 {
-                        Text("\(store.unreadCount)")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 4)
-                            .padding(.vertical, 1)
-                            .background(Theme.red)
-                            .clipShape(Capsule())
-                            .offset(x: 2, y: -2)
+                        Circle().fill(Theme.red).frame(width: 6, height: 6).offset(x: 2, y: -1)
                     }
                 }
             }
-        }
-        .padding(.top, 8)
-    }
-
-    private var balanceCard: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("\(store.account.name)  \(store.account.number)")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.85))
-                Spacer()
-                Image(systemName: "eye")
-                    .font(.system(size: 13))
-                    .foregroundStyle(.white.opacity(0.7))
-            }
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text("残高")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.white.opacity(0.75))
-                Text(yen(store.account.balance))
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
-                    .contentTransition(.numericText())
-            }
-
-            HStack(spacing: 10) {
-                Button {
-                    store.sheet = .transfer
-                } label: {
-                    Label("振込", systemImage: "arrow.left.arrow.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Theme.red)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 38)
-                        .background(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                }
-
-                NavigationLink {
-                    StatementsView()
-                } label: {
-                    Label("明細", systemImage: "list.bullet")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 38)
-                        .background(.white.opacity(0.18))
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                }
-            }
-        }
-        .padding(18)
-        .background(
-            LinearGradient(colors: [Theme.red, Theme.redDeep], startPoint: .topLeading, endPoint: .bottomTrailing)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .shadow(color: Theme.red.opacity(0.25), radius: 14, y: 8)
-    }
-
-    private var quickGrid: some View {
-        HStack(spacing: 10) {
-            quickButton(title: "振込", symbol: "arrow.left.arrow.right") { store.sheet = .transfer }
-            quickButton(title: "ATM", symbol: "banknote") { store.sheet = .atm }
-
+            Spacer()
             NavigationLink {
-                StatementsView()
+                HelpView()
             } label: {
-                quickLabel(title: "明細", symbol: "list.bullet.rectangle")
+                Image(systemName: "questionmark.circle")
+                    .font(.system(size: 21, weight: .light))
+                    .foregroundStyle(Theme.text)
             }
-            .buttonStyle(.plain)
-
-            quickButton(title: "カード", symbol: "creditcard") { store.sheet = .debit }
         }
-        .padding(.vertical, 14)
-        .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, 4)
+        .padding(.top, 6)
+        .padding(.bottom, 2)
     }
 
-    private func quickButton(title: String, symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            quickLabel(title: title, symbol: symbol)
+    private var accountCard: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 5) {
+                Circle().fill(Color(red: 0.35, green: 0.85, blue: 0.45)).frame(width: 6, height: 6)
+                Text("スマート認証NEO")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.white.opacity(0.95))
+            }
+
+            Text("\(store.account.branch) \(store.account.number)")
+                .font(.system(size: 12))
+                .foregroundStyle(.white.opacity(0.95))
+
+            HStack(spacing: 6) {
+                HStack(spacing: 6) {
+                    Text("代表口座 \(store.account.name)")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Theme.text)
+                    Image(systemName: "minus.circle.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.red)
+                }
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(.white)
+                .clipShape(Capsule())
+            }
+
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(yen(store.account.balance))
+                    .font(.system(size: 32, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                Image(systemName: "eye")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.white.opacity(0.8))
+            }
+
+            Rectangle()
+                .fill(.white.opacity(0.28))
+                .frame(height: 0.6)
+                .padding(.top, 2)
+
+            HStack(spacing: 0) {
+                stat("ランク", store.rank)
+                divider
+                stat("ATM入出金", "\(store.atmFreeCount)回 無料")
+                divider
+                stat("他行宛振込", "\(store.transferFreeCount)回 無料")
+                divider
+                stat("dポイント", "\(store.dPoints)")
+            }
         }
-        .buttonStyle(.plain)
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            LinearGradient(colors: [Theme.tealTop, Theme.tealBottom],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
-    private func quickLabel(title: String, symbol: String) -> some View {
-        VStack(spacing: 8) {
-            ZStack {
-                Circle()
-                    .fill(Theme.red.opacity(0.08))
-                    .frame(width: 44, height: 44)
-                Image(systemName: symbol)
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Theme.red)
-            }
-            Text(title)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(Theme.text)
+    private func stat(_ label: String, _ value: String) -> some View {
+        VStack(spacing: 3) {
+            Text(label)
+                .font(.system(size: 9))
+                .foregroundStyle(.white.opacity(0.75))
+            Text(value)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.white)
         }
         .frame(maxWidth: .infinity)
     }
 
-    private var pickupSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Picker("", selection: $pickTab) {
-                Text("ピックアップ1").tag(0)
-                Text("ピックアップ2").tag(1)
-                Text("提携先").tag(2)
-            }
-            .pickerStyle(.segmented)
-
-            SectionCard {
-                VStack(spacing: 0) {
-                    switch pickTab {
-                    case 0:
-                        pickRow(icon: "snowflake", title: "冬の定期預金キャンペーン", subtitle: "金利最大 0.45%")
-                        Divider().background(Theme.line)
-                        pickRow(icon: "creditcard.fill", title: "デビットカード 2%還元", subtitle: "対象のご利用でキャッシュバック")
-                    case 1:
-                        pickRow(icon: "faceid", title: "スマート認証NEOのご登録", subtitle: "生体認証でかんたんログイン")
-                        Divider().background(Theme.line)
-                        pickRow(icon: "banknote", title: "アプリでATM", subtitle: "スマホだけで入出金")
-                    default:
-                        pickRow(icon: "chart.line.uptrend.xyaxis", title: "SBI証券", subtitle: "ネット銀行から簡単に入金")
-                        Divider().background(Theme.line)
-                        pickRow(icon: "shield.lefthalf.filled", title: "SBI損害保険", subtitle: "保険料を口座振替で")
-                        Divider().background(Theme.line)
-                        pickRow(icon: "arrow.left.arrow.right", title: "SBI FXトレード", subtitle: "外貨で資産を運用")
-                    }
-                }
-            }
-        }
+    private var divider: some View {
+        Rectangle().fill(.white.opacity(0.25)).frame(width: 0.6, height: 26)
     }
 
-    private func pickRow(icon: String, title: String, subtitle: String) -> some View {
-        HStack(spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Theme.red.opacity(0.08))
-                    .frame(width: 38, height: 38)
-                Image(systemName: icon)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Theme.red)
+    private var quickActions: some View {
+        VStack(spacing: 16) {
+            HStack(spacing: 0) {
+                quick("アプリでATM", "banknote", badge: "いつでも0円") { store.sheet = .atm }
+                NavigationLink { StatementsView() } label: {
+                    quickLabel("入出金明細", "list.bullet.rectangle")
+                }
+                .buttonStyle(.plain)
+                quick("振込", "arrow.left.arrow.right") { store.sheet = .transfer }
+                NavigationLink { StatementsView() } label: {
+                    quickLabel("残高照会", "yensign.circle")
+                }
+                .buttonStyle(.plain)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(Theme.text)
-                Text(subtitle)
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.sub)
+            HStack(spacing: 0) {
+                NavigationLink { AccountsListView() } label: {
+                    quickLabel("口座一覧", "rectangle.stack")
+                }
+                .buttonStyle(.plain)
+                quick("振替", "arrow.triangle.2.circlepath") { store.sheet = .transfer }
+                NavigationLink { CustomerInfoView() } label: {
+                    quickLabel("お客さま情報", "person")
+                }
+                .buttonStyle(.plain)
+                quick("もっと見る", "chevron.down.circle") { store.tab = 2 }
             }
-            Spacer()
-            Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Theme.line)
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, 16)
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
-    private var pendingBanner: some View {        Button {
-            store.sheet = .authList
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "checkmark.shield.fill")
-                    .font(.system(size: 20))
-                    .foregroundStyle(Theme.gold)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("承認待ちのお取引があります")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Theme.text)
-                    Text("\(store.pending.count)件の承認をお願いします")
-                        .font(.system(size: 12))
-                        .foregroundStyle(Theme.sub)
-                }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Theme.line)
-            }
-            .padding(14)
-            .background(Theme.gold.opacity(0.10))
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    private func quick(_ title: String, _ symbol: String, badge: String? = nil, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            quickLabel(title, symbol, badge: badge)
         }
         .buttonStyle(.plain)
     }
 
-    private var noticeSection: some View {
-        SectionCard(title: "お知らせ") {
-            VStack(spacing: 0) {
-                ForEach(store.notices.prefix(3)) { notice in
-                    NavigationLink {
-                        NoticeDetailView(notice: notice)
-                    } label: {
-                        HStack(alignment: .top, spacing: 10) {
-                            Text(notice.category)
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(notice.category == "重要" ? Theme.red : Theme.sub)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background((notice.category == "重要" ? Theme.red : Theme.sub).opacity(0.10))
-                                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(notice.title)
-                                    .font(.system(size: 13, weight: .medium))
-                                    .foregroundStyle(Theme.text)
-                                    .lineLimit(1)
-                                    .multilineTextAlignment(.leading)
-                                Text(notice.date.mdLabel)
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(Theme.sub)
-                            }
-                            Spacer(minLength: 0)
-                            if notice.unread { BadgeDot().padding(.top, 6) }
-                        }
-                        .padding(.vertical, 10)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    if notice.id != store.notices.prefix(3).last?.id {
-                        Divider().background(Theme.line)
-                    }
+    private func quickLabel(_ title: String, _ symbol: String, badge: String? = nil) -> some View {
+        VStack(spacing: 6) {
+            ZStack(alignment: .top) {
+                Circle()
+                    .fill(Color(red: 0.960, green: 0.965, blue: 0.970))
+                    .frame(width: 46, height: 46)
+                Image(systemName: symbol)
+                    .font(.system(size: 20, weight: .light))
+                    .foregroundStyle(Theme.text)
+                    .frame(width: 46, height: 46)
+                if let badge {
+                    Text(badge)
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(Theme.blue)
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 1)
+                        .background(.white)
+                        .clipShape(Capsule())
+                        .overlay(Capsule().stroke(Theme.blue.opacity(0.35), lineWidth: 0.6))
+                        .offset(y: -7)
                 }
-                NavigationLink {
-                    NotificationsView()
-                } label: {
-                    Text("お知らせ一覧を見る")
-                        .font(.system(size: 13, weight: .semibold))
+            }
+            Text(title)
+                .font(.system(size: 10))
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var dAccountCard: some View {
+        HStack(spacing: 10) {
+            ZStack {
+                Circle().fill(Theme.red).frame(width: 26, height: 26)
+                Text("d")
+                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text("dアカウント")
+                    .font(.system(size: 13, weight: .body))
+                    .foregroundStyle(Theme.text)
+                HStack(spacing: 6) {
+                    Text("d POINT")
+                        .font(.system(size: 9, weight: .bold))
                         .foregroundStyle(Theme.red)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 10)
+                    Text("ドコモサービス利用特典についてはこちら")
+                        .font(.system(size: 9))
+                        .foregroundStyle(Theme.sub)
+                        .lineLimit(1)
                 }
             }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.sub.opacity(0.5))
         }
+        .padding(13)
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
-    private var campaignSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("キャンペーン")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(Theme.sub)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(Mock.campaigns) { c in
-                        VStack(alignment: .leading, spacing: 8) {
-                            Image(systemName: c.symbol)
-                                .font(.system(size: 20, weight: .semibold))
-                                .foregroundStyle(.white)
-                            Spacer()
-                            Text(c.title)
-                                .font(.system(size: 14, weight: .bold))
-                                .foregroundStyle(.white)
-                            Text(c.subtitle)
-                                .font(.system(size: 11))
-                                .foregroundStyle(.white.opacity(0.85))
-                        }
-                        .padding(14)
-                        .frame(width: 170, height: 118, alignment: .leading)
-                        .background(
-                            LinearGradient(colors: [c.color, c.color.opacity(0.75)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                        )
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    }
-                }
+    private var cardSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("カード")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .padding(.horizontal, 16)
+                .padding(.top, 14)
+                .padding(.bottom, 10)
+
+            Button { store.sheet = .debit } label: {
+                cardRow(title: "デビットカード", detail: "VISA •••• \(store.debitCard.last4)", icon: "creditcard")
             }
+            .buttonStyle(.plain)
+
+            Rectangle().fill(Theme.line).frame(height: 0.6).padding(.leading, 52)
+
+            Button { store.sheet = .loan } label: {
+                cardRow(title: "カードローン", detail: "ご利用可能額 500万円", icon: "percent")
+            }
+            .buttonStyle(.plain)
+
+            Rectangle().fill(Theme.line).frame(height: 0.6).padding(.leading, 52)
+
+            NavigationLink {
+                GoalAccountsView()
+            } label: {
+                cardRow(title: "目的別口座", detail: "\(store.goals.count)口座 · 最大10口座", icon: "flag")
+            }
+            .buttonStyle(.plain)
         }
+        .padding(.bottom, 6)
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
-    private var accountCard: some View {
-        SectionCard(title: "口座情報") {
-            VStack(spacing: 10) {
-                RowLine(title: "支店", value: store.account.branch)
-                RowLine(title: "口座番号", value: store.account.number)
-                RowLine(title: "口座種別", value: store.account.name)
-                RowLine(title: "お客さま番号", value: "NB-88231")
+    private func cardRow(title: String, detail: String, icon: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 18, weight: .light))
+                .foregroundStyle(Theme.text)
+                .frame(width: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 14))
+                    .foregroundStyle(Theme.text)
+                Text(detail)
+                    .font(.system(size: 10))
+                    .foregroundStyle(Theme.sub)
             }
+            Spacer()
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.sub.opacity(0.5))
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 11)
     }
 }
 
@@ -419,27 +346,31 @@ struct HomeView: View {
 struct MenuView: View {
     @EnvironmentObject private var store: AppStore
 
-    private var txnItems: [ServiceItem] { Mock.services.filter { [.transfer, .statement, .atm].contains($0.route) } }
-    private var cardItems: [ServiceItem] { Mock.services.filter { [.debit, .loan, .tsumitate, .openAccount].contains($0.route) } }
-    private var otherItems: [ServiceItem] { Mock.services.filter { [.authList, .customerInfo, .settings, .about].contains($0.route) } }
+    private var txnItems: [ServiceItem] { Mock.services.filter { [.transfer, .statement, .atm, .cotra].contains($0.route) } }
+    private var cardItems: [ServiceItem] { Mock.services.filter { [.debit, .loan, .tsumitate, .goal, .openAccount].contains($0.route) } }
+    private var otherItems: [ServiceItem] { Mock.services.filter { [.authList, .customerInfo, .securities, .settings, .about].contains($0.route) } }
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 14) {
+            VStack(spacing: 12) {
                 SectionCard(title: "お取引") {
                     VStack(spacing: 0) {
                         ForEach(txnItems) { item in
-                            row(item)
-                            if item.id != txnItems.last?.id { Divider().background(Theme.line) }
+                            row(item).padding(.vertical, 10)
+                            if item.id != txnItems.last?.id {
+                                Rectangle().fill(Theme.line).frame(height: 0.6).padding(.leading, 40)
+                            }
                         }
                     }
                 }
 
-                SectionCard(title: "カード・ローン") {
+                SectionCard(title: "カード・貯蓄") {
                     VStack(spacing: 0) {
                         ForEach(cardItems) { item in
-                            row(item)
-                            if item.id != cardItems.last?.id { Divider().background(Theme.line) }
+                            row(item).padding(.vertical, 10)
+                            if item.id != cardItems.last?.id {
+                                Rectangle().fill(Theme.line).frame(height: 0.6).padding(.leading, 40)
+                            }
                         }
                     }
                 }
@@ -447,103 +378,151 @@ struct MenuView: View {
                 SectionCard(title: "その他") {
                     VStack(spacing: 0) {
                         ForEach(otherItems) { item in
-                            row(item)
-                            if item.id != otherItems.last?.id { Divider().background(Theme.line) }
+                            row(item).padding(.vertical, 10)
+                            if item.id != otherItems.last?.id {
+                                Rectangle().fill(Theme.line).frame(height: 0.6).padding(.leading, 40)
+                            }
                         }
                     }
                 }
 
-                Text("ドコモの銀行（デモ）21.15.1")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.sub)
+                Button {
+                    store.logout()
+                } label: {
+                    Text("ログアウト")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(Theme.sub)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 44)
+                        .background(Theme.card)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+                .buttonStyle(.plain)
+
+                Text("ドコモの銀行 21.15.1")
+                    .font(.system(size: 10))
+                    .foregroundStyle(Theme.sub.opacity(0.7))
                     .padding(.top, 4)
             }
-            .padding(16)
+            .padding(12)
         }
-        .background(Theme.bg.ignoresSafeArea())
+        .background(Theme.bg)
         .navigationTitle("メニュー")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     @ViewBuilder
     private func row(_ item: ServiceItem) -> some View {
         switch item.route {
         case .statement:
-            NavigationLink {
-                StatementsView()
-            } label: {
-                ServiceRow(symbol: item.symbol, title: item.title, subtitle: item.subtitle, badge: item.badge)
-                    .padding(.vertical, 11)
-            }
-            .buttonStyle(.plain)
+            NavigationLink { StatementsView() } label: { rowLabel(item) }.buttonStyle(.plain)
+        case .goal:
+            NavigationLink { GoalAccountsView() } label: { rowLabel(item) }.buttonStyle(.plain)
+        case .securities:
+            NavigationLink { SecuritiesView() } label: { rowLabel(item) }.buttonStyle(.plain)
         case .settings:
-            NavigationLink {
-                SettingsView()
-            } label: {
-                ServiceRow(symbol: item.symbol, title: item.title, subtitle: item.subtitle, badge: item.badge)
-                    .padding(.vertical, 11)
-            }
-            .buttonStyle(.plain)
-        case .customerInfo:
-            NavigationLink {
-                CustomerInfoView()
-            } label: {
-                ServiceRow(symbol: item.symbol, title: item.title, subtitle: item.subtitle, badge: item.badge)
-                    .padding(.vertical, 11)
-            }
-            .buttonStyle(.plain)
+            NavigationLink { SettingsView() } label: { rowLabel(item) }.buttonStyle(.plain)
         case .about:
-            NavigationLink {
-                AboutView()
-            } label: {
-                ServiceRow(symbol: item.symbol, title: item.title, subtitle: item.subtitle, badge: item.badge)
-                    .padding(.vertical, 11)
-            }
-            .buttonStyle(.plain)
+            NavigationLink { AboutView() } label: { rowLabel(item) }.buttonStyle(.plain)
+        case .customerInfo:
+            NavigationLink { CustomerInfoView() } label: { rowLabel(item) }.buttonStyle(.plain)
         case .transfer:
-            Button { store.sheet = .transfer } label: {
-                ServiceRow(symbol: item.symbol, title: item.title, subtitle: item.subtitle, badge: item.badge)
-                    .padding(.vertical, 11)
-            }
-            .buttonStyle(.plain)
+            Button { store.sheet = .transfer } label: { rowLabel(item) }.buttonStyle(.plain)
         case .atm:
-            Button { store.sheet = .atm } label: {
-                ServiceRow(symbol: item.symbol, title: item.title, subtitle: item.subtitle, badge: item.badge)
-                    .padding(.vertical, 11)
-            }
-            .buttonStyle(.plain)
+            Button { store.sheet = .atm } label: { rowLabel(item) }.buttonStyle(.plain)
         case .debit:
-            Button { store.sheet = .debit } label: {
-                ServiceRow(symbol: item.symbol, title: item.title, subtitle: item.subtitle, badge: item.badge)
-                    .padding(.vertical, 11)
-            }
-            .buttonStyle(.plain)
+            Button { store.sheet = .debit } label: { rowLabel(item) }.buttonStyle(.plain)
         case .loan:
-            Button { store.sheet = .loan } label: {
-                ServiceRow(symbol: item.symbol, title: item.title, subtitle: item.subtitle, badge: item.badge)
-                    .padding(.vertical, 11)
-            }
-            .buttonStyle(.plain)
+            Button { store.sheet = .loan } label: { rowLabel(item) }.buttonStyle(.plain)
         case .tsumitate:
-            Button { store.sheet = .tsumitate } label: {
-                ServiceRow(symbol: item.symbol, title: item.title, subtitle: item.subtitle, badge: item.badge)
-                    .padding(.vertical, 11)
-            }
-            .buttonStyle(.plain)
+            Button { store.sheet = .tsumitate } label: { rowLabel(item) }.buttonStyle(.plain)
         case .openAccount:
-            Button { store.sheet = .openAccount } label: {
-                ServiceRow(symbol: item.symbol, title: item.title, subtitle: item.subtitle, badge: item.badge)
-                    .padding(.vertical, 11)
-            }
-            .buttonStyle(.plain)
+            Button { store.sheet = .openAccount } label: { rowLabel(item) }.buttonStyle(.plain)
         case .authList:
-            Button { store.sheet = .authList } label: {
-                ServiceRow(symbol: item.symbol, title: item.title, subtitle: item.subtitle, badge: item.badge)
-                    .padding(.vertical, 11)
-            }
-            .buttonStyle(.plain)
+            Button { store.sheet = .authList } label: { rowLabel(item) }.buttonStyle(.plain)
+        case .cotra:
+            Button { store.sheet = .cotra } label: { rowLabel(item) }.buttonStyle(.plain)
         case .none:
             EmptyView()
         }
+    }
+
+    private func rowLabel(_ item: ServiceItem) -> some View {
+        ServiceRow(symbol: item.symbol, title: item.title, subtitle: item.subtitle, badge: item.badge)
+    }
+}
+
+// MARK: - Help (使いかた)
+
+struct HelpView: View {
+    private struct HelpItem: Identifiable {
+        let id = UUID()
+        let title: String
+        let detail: String
+        let icon: String
+    }
+
+    private let items: [HelpItem] = [
+        HelpItem(title: "アプリでATM", detail: "スマホだけでATMの入出金。カード不要でご利用いただけます。", icon: "banknote"),
+        HelpItem(title: "振込・振替", detail: "登録済みの振込先へ、24時間いつでもお振込みいただけます。", icon: "arrow.left.arrow.right"),
+        HelpItem(title: "スマート認証NEO", detail: "生体認証とPINコードで、安全にログイン・取引承認ができます。", icon: "faceid"),
+        HelpItem(title: "目的別口座", detail: "旅行・マイカーなど目的ごとに、最大10口座まで作成できます。", icon: "flag"),
+        HelpItem(title: "ことら送金", detail: "電話番号やメールアドレス宛に、10万円まで送金できます。", icon: "paperplane"),
+        HelpItem(title: "入出金明細", detail: "過去の入出金を確認・CSVでダウンロードできます。", icon: "list.bullet.rectangle"),
+    ]
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                SectionCard {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("使いかたガイド")
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundStyle(Theme.text)
+                        Text("よくあるご質問と機能のご案内")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Theme.sub)
+                    }
+                }
+
+                SectionCard {
+                    VStack(spacing: 0) {
+                        ForEach(items) { item in
+                            HStack(alignment: .top, spacing: 12) {
+                                Image(systemName: item.icon)
+                                    .font(.system(size: 18, weight: .light))
+                                    .foregroundStyle(Theme.blue)
+                                    .frame(width: 26)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(item.title)
+                                        .font(.system(size: 14, weight: .medium))
+                                    Text(item.detail)
+                                        .font(.system(size: 11))
+                                        .foregroundStyle(Theme.sub)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.vertical, 11)
+                            if item.id != items.last?.id {
+                                Rectangle().fill(Theme.line).frame(height: 0.6).padding(.leading, 38)
+                            }
+                        }
+                    }
+                }
+
+                SectionCard(title: "お問い合わせ") {
+                    VStack(spacing: 8) {
+                        RowLine(title: "電話", value: "0120-000-000")
+                        RowLine(title: "受付時間", value: "平日 9:00〜17:00")
+                        RowLine(title: "メール", value: "support@example.jp")
+                    }
+                }
+            }
+            .padding(12)
+        }
+        .background(Theme.bg)
+        .navigationTitle("使いかた")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

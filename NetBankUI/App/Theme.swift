@@ -2,25 +2,37 @@ import SwiftUI
 import Foundation
 
 enum Theme {
-    static let red = Color(red: 0.80, green: 0.00, blue: 0.19)
-    static let redDeep = Color(red: 0.63, green: 0.00, blue: 0.15)
-    static let bg = Color(red: 0.956, green: 0.960, blue: 0.968)
+    // brand
+    static let red = Color(red: 0.902, green: 0.000, blue: 0.200)      // #E60033 docomo
+    static let redDeep = Color(red: 0.780, green: 0.000, blue: 0.170)
+
+    // surfaces
+    static let bg = Color(red: 0.949, green: 0.953, blue: 0.961)        // #F2F3F5
     static let card = Color.white
-    static let text = Color(red: 0.10, green: 0.11, blue: 0.13)
-    static let sub = Color(red: 0.44, green: 0.46, blue: 0.50)
-    static let line = Color(red: 0.90, green: 0.91, blue: 0.93)
-    static let green = Color(red: 0.05, green: 0.55, blue: 0.34)
-    static let blue = Color(red: 0.13, green: 0.42, blue: 0.78)
-    static let gold = Color(red: 0.72, green: 0.56, blue: 0.15)
+    static let line = Color(red: 0.898, green: 0.906, blue: 0.918)      // #E5E7EA
+
+    // text
+    static let text = Color(red: 0.102, green: 0.102, blue: 0.110)
+    static let sub = Color(red: 0.427, green: 0.435, blue: 0.451)       // #6D6F73
+
+    // accents
+    static let blue = Color(red: 0.122, green: 0.435, blue: 0.698)      // #1F6FB2
+    static let blueDeep = Color(red: 0.090, green: 0.345, blue: 0.561)
+    static let tealTop = Color(red: 0.180, green: 0.482, blue: 0.635)   // #2E7BA2
+    static let tealBottom = Color(red: 0.243, green: 0.588, blue: 0.769)// #3E96C4
+    static let green = Color(red: 0.180, green: 0.635, blue: 0.400)
+    static let gold = Color(red: 0.788, green: 0.635, blue: 0.153)
+    static let yellow = Color(red: 0.949, green: 0.804, blue: 0.286)    // #F2CD49
+    static let redSoft = Color(red: 0.984, green: 0.898, blue: 0.910)
 }
 
-// MARK: - Helpers
+// MARK: - Formatting
 
 func yen(_ value: Int) -> String {
     let f = NumberFormatter()
     f.numberStyle = .decimal
     f.groupingSeparator = ","
-    return "¥" + (f.string(from: NSNumber(value: value)) ?? "\(value)")
+    return (f.string(from: NSNumber(value: value)) ?? "\(value)") + "円"
 }
 
 func yenShort(_ value: Int) -> String {
@@ -57,7 +69,7 @@ extension Date {
     }
 }
 
-// MARK: - Building blocks
+// MARK: - Components
 
 struct SectionCard<Content: View>: View {
     var title: String?
@@ -71,40 +83,40 @@ struct SectionCard<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             if let title {
                 Text(title)
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Theme.sub)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                    .padding(.horizontal, padding)
+                    .padding(.top, padding)
             }
             content
+                .padding(.horizontal, padding)
+                .padding(.bottom, padding)
+                .padding(.top, title == nil ? padding : 0)
         }
-        .padding(padding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Theme.line, lineWidth: 0.5)
-        )
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 
 struct PrimaryButton: View {
     let title: String
     var enabled: Bool = true
-    var color: Color = Theme.red
+    var color: Color = Theme.blue
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 16, weight: .bold))
+                .font(.system(size: 15, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
-                .frame(height: 50)
+                .frame(height: 46)
                 .background(enabled ? color : Theme.line)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
         .disabled(!enabled)
     }
@@ -112,17 +124,18 @@ struct PrimaryButton: View {
 
 struct SecondaryButton: View {
     let title: String
+    var color: Color = Theme.blue
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Theme.red)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(color)
                 .frame(maxWidth: .infinity)
-                .frame(height: 46)
-                .background(Theme.red.opacity(0.08))
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .frame(height: 42)
+                .background(color.opacity(0.08))
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
     }
 }
@@ -132,12 +145,11 @@ struct StepDots: View {
     let current: Int
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 5) {
             ForEach(0..<count, id: \.self) { i in
-                Capsule()
-                    .fill(i <= current ? Theme.red : Theme.line)
-                    .frame(width: i == current ? 22 : 8, height: 8)
-                    .animation(.easeInOut(duration: 0.2), value: current)
+                Circle()
+                    .fill(i <= current ? Theme.blue : Theme.line)
+                    .frame(width: 7, height: 7)
             }
         }
     }
@@ -163,12 +175,12 @@ struct Keypad: View {
                             if key == "⌫" { onDelete() } else { onDigit(key) }
                         } label: {
                             Text(key)
-                                .font(.system(size: key == "⌫" ? 20 : 22, weight: .medium))
+                                .font(.system(size: key == "⌫" ? 19 : 21, weight: .regular))
                                 .foregroundStyle(Theme.text)
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 52)
-                                .background(Theme.bg)
-                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .frame(height: 50)
+                                .background(Color(red: 0.965, green: 0.968, blue: 0.973))
+                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                         }
                         .buttonStyle(.plain)
                     }
@@ -187,11 +199,11 @@ struct RowLine: View {
     var body: some View {
         HStack(alignment: .top) {
             Text(title)
-                .font(.system(size: 14))
+                .font(.system(size: 13))
                 .foregroundStyle(Theme.sub)
-                .frame(width: 96, alignment: .leading)
+                .frame(width: 92, alignment: .leading)
             Text(value)
-                .font(.system(size: 14, weight: bold ? .semibold : .regular))
+                .font(.system(size: 13, weight: bold ? .semibold : .regular))
                 .foregroundStyle(valueColor)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .multilineTextAlignment(.leading)
@@ -203,42 +215,38 @@ struct ServiceRow: View {
     let symbol: String
     let title: String
     var subtitle: String? = nil
-    var color: Color = Theme.red
+    var color: Color = Theme.text
     var badge: String? = nil
 
     var body: some View {
         HStack(spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(color.opacity(0.12))
-                    .frame(width: 38, height: 38)
-                Image(systemName: symbol)
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(color)
-            }
+            Image(systemName: symbol)
+                .font(.system(size: 18, weight: .light))
+                .foregroundStyle(color)
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.system(size: 14, weight: .regular))
                     .foregroundStyle(Theme.text)
                 if let subtitle {
                     Text(subtitle)
-                        .font(.system(size: 12))
+                        .font(.system(size: 11))
                         .foregroundStyle(Theme.sub)
                 }
             }
             Spacer(minLength: 8)
             if let badge {
                 Text(badge)
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
                     .background(Theme.red)
                     .clipShape(Capsule())
             }
             Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Theme.line)
+                .font(.system(size: 12, weight: .regular))
+                .foregroundStyle(Theme.sub.opacity(0.5))
         }
         .contentShape(Rectangle())
     }
@@ -248,10 +256,10 @@ struct EmptyHint: View {
     let text: String
     var body: some View {
         Text(text)
-            .font(.system(size: 13))
+            .font(.system(size: 12))
             .foregroundStyle(Theme.sub)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 24)
+            .padding(.vertical, 20)
     }
 }
 
@@ -259,6 +267,18 @@ struct BadgeDot: View {
     var body: some View {
         Circle()
             .fill(Theme.red)
-            .frame(width: 7, height: 7)
+            .frame(width: 6, height: 6)
+    }
+}
+
+struct RequiredChip: View {
+    var body: some View {
+        Text("必須")
+            .font(.system(size: 9, weight: .bold))
+            .foregroundStyle(Theme.red)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 2)
+            .background(Theme.redSoft)
+            .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
     }
 }

@@ -67,8 +67,22 @@ struct DebitCard {
     var frozen: Bool
 }
 
+struct GoalAccount: Identifiable {
+    let id = UUID()
+    var title: String
+    var icon: String
+    var saved: Int
+    var goal: Int
+    var evaluation: String
+    var monthOverMonth: Int
+
+    var rate: Double { goal > 0 ? Double(saved) / Double(goal) : 0 }
+    var percentText: String { String(format: "%.1f%%", rate * 100) }
+}
+
 enum ServiceRoute {
     case transfer, atm, statement, loan, debit, openAccount, tsumitate, authList, customerInfo
+    case goal, cotra, securities
     case settings, about, none
 }
 
@@ -88,7 +102,7 @@ enum AppPhase {
 }
 
 enum SheetRoute: String, Identifiable {
-    case transfer, atm, loan, debit, openAccount, tsumitate, authList
+    case transfer, atm, loan, debit, openAccount, tsumitate, authList, cotra
     var id: String { rawValue }
 }
 
@@ -144,6 +158,13 @@ enum Mock {
         PendingAuth(title: "ログイン承認", detail: "新しい端末からのログイン", amount: 0, date: .daysAgo(1)),
     ]
 
+    static let goals: [GoalAccount] = [
+        GoalAccount(title: "マイカー貯金", icon: "car.fill", saved: 650_000, goal: 2_000_000, evaluation: "A", monthOverMonth: 86_000),
+        GoalAccount(title: "ごほうび貯金", icon: "heart.fill", saved: 120_000, goal: 300_000, evaluation: "B", monthOverMonth: 15_000),
+        GoalAccount(title: "海外旅行貯金", icon: "airplane", saved: 280_000, goal: 800_000, evaluation: "A", monthOverMonth: 40_000),
+        GoalAccount(title: "マイホーム貯金", icon: "house.fill", saved: 1_050_000, goal: 5_000_000, evaluation: "B", monthOverMonth: 100_000),
+    ]
+
     static let services: [ServiceItem] = [
         ServiceItem(title: "振込・振替・支払", subtitle: "振込・口座振替", symbol: "arrow.left.arrow.right", route: .transfer),
         ServiceItem(title: "残高照会", subtitle: "普通預金・定期預金", symbol: "yensign.circle", route: .statement),
@@ -153,6 +174,9 @@ enum Mock {
         ServiceItem(title: "カードローン", subtitle: "お借入・返済", symbol: "percent", route: .loan),
         ServiceItem(title: "積立・定期預金", subtitle: "目的別に貯める", symbol: "chart.line.uptrend.xyaxis", route: .tsumitate),
         ServiceItem(title: "口座開設", subtitle: "新規口座の開設", symbol: "person.badge.plus", route: .openAccount),
+        ServiceItem(title: "ことら送金", subtitle: "電話番号・メールで送金", symbol: "paperplane", route: .cotra),
+        ServiceItem(title: "目的別口座", subtitle: "目的ごとに貯める（最大10口座）", symbol: "flag", route: .goal),
+        ServiceItem(title: "証券口座連携", subtitle: "SBI証券・マネックス証券", symbol: "chart.line.uptrend.xyaxis", route: .securities),
         ServiceItem(title: "取引承認", subtitle: "承認待ちの確認", symbol: "checkmark.shield", route: .authList, badge: "2"),
         ServiceItem(title: "お客さま情報照会・変更", subtitle: "ご住所・電話番号の変更", symbol: "person.text.rectangle", route: .customerInfo),
         ServiceItem(title: "各種設定", subtitle: "生体認証・通知", symbol: "gearshape", route: .settings),
@@ -165,12 +189,19 @@ enum Mock {
 final class AppStore: ObservableObject {
     @Published var phase: AppPhase = .splash
     @Published var sheet: SheetRoute?
+    @Published var tab: Int = 0
 
     @Published var userName: String = "山田 太郎"
-    @Published var account = BankAccount(name: "普通預金", branch: "ドーナツ支店", number: "123-4567", balance: 1_284_320)
+    @Published var account = BankAccount(name: "円普通", branch: "イチゴ支店（101）", number: "0000000", balance: 1_284_320)
     @Published var txns: [Txn] = Mock.txns
     @Published var notices: [Notice] = Mock.notices
     @Published var pending: [PendingAuth] = Mock.pending
+    @Published var goals: [GoalAccount] = Mock.goals
+
+    @Published var rank = "ゴールド"
+    @Published var atmFreeCount = 10
+    @Published var transferFreeCount = 10
+    @Published var dPoints = 870
 
     @Published var recipients: [Recipient] = Mock.recipients
     @Published var debitCard = DebitCard(brand: "VISA", last4: "4821", expiry: "09/29", frozen: false)
