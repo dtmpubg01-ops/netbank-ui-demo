@@ -118,8 +118,10 @@ enum Mock {
     ]
 
     static let txns: [Txn] = [
-        Txn(date: .daysAgo(0), title: "振込 ヤマダ タロウ", memo: "ドコモSMTBネット銀行", amount: 30_000, kind: .expense),
-        Txn(date: .daysAgo(1), title: "給与振込", memo: "口座振込", amount: 320_000, kind: .income),
+        Txn(date: .daysAgo(1), title: "振込（*カ）エヌティティドコモ", memo: "振込", amount: 250_000, kind: .income),
+        Txn(date: .daysAgo(2), title: "ことら送金 ヤマダ ハナコ", memo: "ことら送金", amount: 2_000, kind: .expense),
+        Txn(date: .daysAgo(4), title: "ATM セブン銀行", memo: "ATM", amount: 10_000, kind: .expense),
+        Txn(date: .daysAgo(7), title: "給与振込", memo: "口座振込", amount: 320_000, kind: .income),
         Txn(date: .daysAgo(2), title: "コンビニ", memo: "デビット", amount: 1_280, kind: .expense),
         Txn(date: .daysAgo(3), title: "ATM 出金", memo: "セブン銀行", amount: 20_000, kind: .expense),
         Txn(date: .daysAgo(4), title: "電気料金", memo: "口座振替", amount: 8_420, kind: .expense),
@@ -192,16 +194,17 @@ final class AppStore: ObservableObject {
     @Published var tab: Int = 0
 
     @Published var userName: String = "山田 太郎"
-    @Published var account = BankAccount(name: "円普通", branch: "イチゴ支店（101）", number: "0000000", balance: 1_284_320)
+    @Published var account = BankAccount(name: "円普通", branch: "メロン支店（108）", number: "9472690", balance: 3_000_854)
     @Published var txns: [Txn] = Mock.txns
     @Published var notices: [Notice] = Mock.notices
     @Published var pending: [PendingAuth] = Mock.pending
     @Published var goals: [GoalAccount] = Mock.goals
 
-    @Published var rank = "ゴールド"
-    @Published var atmFreeCount = 10
-    @Published var transferFreeCount = 10
-    @Published var dPoints = 870
+    @Published var rank = "シルバー"
+    @Published var atmFreeCount = 4
+    @Published var transferFreeCount = 4
+    @Published var dPoints = 18
+    @Published var dAccountLinked = false
 
     @Published var recipients: [Recipient] = Mock.recipients
     @Published var debitCard = DebitCard(brand: "VISA", last4: "4821", expiry: "09/29", frozen: false)

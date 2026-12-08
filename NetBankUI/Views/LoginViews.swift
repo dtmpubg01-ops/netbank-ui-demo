@@ -156,10 +156,42 @@ struct PinLoginView: View {
     @State private var shakes: CGFloat = 0
     @State private var showHelp = false
     @State private var showFace = false
+    @State private var authing = false
 
     private let maxAttempts = 5
 
     var body: some View {
+        ZStack {
+            if authing {
+                VStack(spacing: 18) {
+                    Text("スマート認証NEOシステムと\n通信しています。")
+                        .font(.system(size: 13))
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(Theme.text)
+                    ProgressView()
+                        .tint(Theme.sub)
+                }
+                .transition(.opacity)
+            } else {
+                mainContent
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.card)
+        .alert("生体認証", isPresented: $showFace) {
+            Button("認証する") { beginAuth() }
+            Button("キャンセル", role: .cancel) {}
+        } message: {
+            Text(store.biometricEnabled ? "Face ID / Touch ID でログインします。" : "この端末では生体認証が利用できません。")
+        }
+        .alert("認証ができない場合", isPresented: $showHelp) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("カスタマーセンター 0120-000-000（平日 9:00〜17:00）\n\nWEBログインパスワードでのログインは、このデモではご利用いただけません。")
+        }
+    }
+
+    private var mainContent: some View {
         VStack(spacing: 0) {
             Spacer()
 
@@ -187,18 +219,12 @@ struct PinLoginView: View {
             }
             .padding(.bottom, 26)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.card)
-        .alert("生体認証", isPresented: $showFace) {
-            Button("認証する") { store.login() }
-            Button("キャンセル", role: .cancel) {}
-        } message: {
-            Text(store.biometricEnabled ? "Face ID / Touch ID でログインします。" : "この端末では生体認証が利用できません。")
-        }
-        .alert("認証ができない場合", isPresented: $showHelp) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("カスタマーセンター 0120-000-000（平日 9:00〜17:00）\n\nWEBログインパスワードでのログインは、このデモではご利用いただけません。")
+    }
+
+    private func beginAuth() {
+        withAnimation(.easeInOut(duration: 0.25)) { authing = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) {
+            store.login()
         }
     }
 
@@ -304,7 +330,7 @@ struct PinLoginView: View {
 
     private func verify(_ value: String) {
         if value == store.pin {
-            store.login()
+            beginAuth()
             return
         }
         attempts += 1
