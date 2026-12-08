@@ -260,7 +260,7 @@ struct HomeView: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text("dアカウント")
-                    .font(.system(size: 13, weight: .body))
+                    .font(.system(size: 13, weight: .regular))
                     .foregroundStyle(Theme.text)
                 HStack(spacing: 6) {
                     Text("d POINT")
